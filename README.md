@@ -145,7 +145,3 @@ WP_BASE_URL=http://localhost:8897 npm run test:e2e
 `WP_BASE_URL` を省略した場合は `playwright.config.js` のフォールバック値
 （`http://localhost:8889`）が使われますが、環境依存でテストが失敗しやすいため
 明示することを推奨します。
-
-## Development changelog
-
-* [ Dev Environment ] Updated Node.js for development and CI to 24.24.0.
