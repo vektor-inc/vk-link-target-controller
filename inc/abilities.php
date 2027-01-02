@@ -6,6 +6,8 @@
  * @package vk-link-target-controller
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Check whether the abilities can be registered safely on this site.
  * このサイトでアビリティを安全に登録できるかを判定する。
@@ -55,7 +57,7 @@ function vk_ltc_register_ai_permissions( $permissions_class = '\VektorInc\AiConn
 		'vk-link-target-controller/update-redirect',
 		$common + array(
 			'label'          => __( 'Change the redirect URL settings', 'vk-link-target-controller' ),
-			'note'           => __( 'On published posts, the link destination changes immediately.', 'vk-link-target-controller' ),
+			'note'           => __( 'On published posts, links change immediately, and visitors who open the post are sent to the URL.', 'vk-link-target-controller' ),
 			'ability'        => 'vk-link-target-controller/update-redirect',
 			'default_denied' => true,
 		)
@@ -155,6 +157,7 @@ function vk_ltc_register_abilities( $permissions_class = '\VektorInc\AiConnector
 				array(
 					__( 'Change the redirect URL of a post and whether the link opens in a separate window.', 'vk-link-target-controller' ),
 					__( 'While a redirect URL is set, links to the post lead to that URL instead of the post.', 'vk-link-target-controller' ),
+					__( 'Visitors who open the post directly are also sent to that URL.', 'vk-link-target-controller' ),
 					__( 'Send at least one of url and open_in_new_window.', 'vk-link-target-controller' ),
 					__( 'A field that you omit is not changed.', 'vk-link-target-controller' ),
 					__( 'Changes to a published post take effect on the site immediately.', 'vk-link-target-controller' ),
@@ -265,11 +268,27 @@ function vk_ltc_check_redirect_target( $post_id ) {
 		return true;
 	}
 
-	$messages = array(
-		/* translators: %s: post type slug. */
-		sprintf( __( 'The redirect URL settings are not enabled for the post type "%s".', 'vk-link-target-controller' ), $post_type ),
-		__( 'A person can enable it under Settings > Link Target Controller.', 'vk-link-target-controller' ),
-	);
+	// Name the post type as it appears on the screens. / 画面に表示される名前で投稿タイプを示す.
+	$post_type_object = get_post_type_object( $post_type );
+	$post_type_label  = $post_type_object && $post_type_object->label ? $post_type_object->label : $post_type;
+
+	// Same post types as the checkboxes on the settings screen. / 設定画面のチェックボックスと同じ投稿タイプ.
+	$selectable   = array_keys( $vk_ltc->get_public_post_types() );
+	$selectable[] = 'page';
+
+	if ( in_array( $post_type, $selectable, true ) ) {
+		$messages = array(
+			/* translators: %s: post type name. */
+			sprintf( __( 'The redirect URL settings are not enabled for the post type "%s".', 'vk-link-target-controller' ), $post_type_label ),
+			/* translators: %s: URL of the settings screen. */
+			sprintf( __( 'An administrator can select it under "Display on the following post types" in Settings > Link Target Controller: %s', 'vk-link-target-controller' ), admin_url( 'options-general.php?page=vk-ltc' ) ),
+		);
+	} else {
+		$messages = array(
+			/* translators: %s: post type name. */
+			sprintf( __( 'The post type "%s" cannot use the redirect URL settings.', 'vk-link-target-controller' ), $post_type_label ),
+		);
+	}
 	return new WP_Error( 'vk_ltc_unsupported_post_type', implode( ' ', $messages ), array( 'status' => 400 ) );
 }
 
@@ -308,6 +327,32 @@ function vk_ltc_execute_get_redirect( $input ) {
 }
 
 /**
+ * Check whether a sanitized URL leads to its intended destination from post lists.
+ * サニタイズ後の URL が、投稿の一覧から意図した宛先へつながるかを判定する。
+ *
+ * The rewrite_link() method treats a value that does not start with lowercase "http://" or "https://" as a path
+ * within this site, so other values such as "//host/path" or "ftp://" would lead to a wrong page.
+ * rewrite_link() は小文字の "http://" か "https://" で始まらない値をサイト内のパスとして扱うため、
+ * "//host/path" や "ftp://" などは誤ったページへつながる。
+ *
+ * @param string $url URL returned by esc_url_raw(). / esc_url_raw() が返した URL.
+ * @return bool True for a path starting with a single slash, or a "http(s)://" URL with a host. / スラッシュ 1 つで始まるパスか、ホストがある "http(s)://" の URL なら true.
+ */
+function vk_ltc_is_allowed_redirect_url( $url ) {
+	// A path within this site. / サイト内のパス.
+	if ( 0 === strpos( $url, '/' ) ) {
+		return 0 !== strpos( $url, '//' );
+	}
+
+	// A full URL. / 完全な URL.
+	if ( 0 !== strpos( $url, 'http://' ) && 0 !== strpos( $url, 'https://' ) ) {
+		return false;
+	}
+	$host = wp_parse_url( $url, PHP_URL_HOST );
+	return is_string( $host ) && '' !== $host;
+}
+
+/**
  * Execute update-redirect. Only the fields in the input are changed.
  * update-redirect を実行する。入力にある項目だけを変える。
  *
@@ -332,10 +377,11 @@ function vk_ltc_execute_update_redirect( $input ) {
 	$url = '';
 	if ( $has_url && '' !== $input['url'] ) {
 		$url = is_string( $input['url'] ) ? esc_url_raw( $input['url'] ) : '';
-		// An invalid value must not remove the saved URL. / 不正な値で保存済みの URL を消さない.
-		if ( '' === $url ) {
+		// An invalid value must not change the saved URL. / 不正な値で保存済みの URL を変えない.
+		if ( ! vk_ltc_is_allowed_redirect_url( $url ) ) {
 			$messages = array(
 				__( 'The URL is not valid.', 'vk-link-target-controller' ),
+				__( 'Use a full URL such as https://example.com/, or a path within this site such as /about/.', 'vk-link-target-controller' ),
 				__( 'Nothing was changed.', 'vk-link-target-controller' ),
 			);
 			return new WP_Error( 'vk_ltc_invalid_url', implode( ' ', $messages ), array( 'status' => 400 ) );
@@ -343,16 +389,45 @@ function vk_ltc_execute_update_redirect( $input ) {
 	}
 
 	// Save only the fields that were sent. / 送られた項目だけを保存する.
+	$expected = array();
 	if ( $has_url ) {
+		$expected['url'] = $url;
 		// update_post_meta() unslashes the value. / update_post_meta() はスラッシュを取り除く.
 		update_post_meta( $post_id, 'vk-ltc-link', wp_slash( $url ) );
 	}
 	if ( $has_window ) {
 		// The input is not sanitized by the Abilities API, so "false" can arrive as a string. / Abilities API は入力を変換しないため、文字列の "false" が届くことがある.
-		update_post_meta( $post_id, 'vk-ltc-target', rest_sanitize_boolean( $input['open_in_new_window'] ) ? 1 : 0 );
+		$expected['open_in_new_window'] = rest_sanitize_boolean( $input['open_in_new_window'] );
+		update_post_meta( $post_id, 'vk-ltc-target', $expected['open_in_new_window'] ? 1 : 0 );
 	}
 
-	return vk_ltc_get_redirect_settings( $post_id );
+	// update_post_meta() also returns false for an unchanged value, so compare what is stored. / update_post_meta() は同じ値でも false を返すため、保存されている値で判定する.
+	$saved  = vk_ltc_get_redirect_settings( $post_id );
+	$failed = array();
+	foreach ( $expected as $field => $value ) {
+		if ( $saved[ $field ] !== $value ) {
+			$failed[] = $field;
+		}
+	}
+	if ( $failed ) {
+		$messages = array(
+			/* translators: %s: comma-separated field names. */
+			sprintf( __( 'These fields were not saved: %s.', 'vk-link-target-controller' ), implode( ', ', $failed ) ),
+			/* translators: %s: settings in JSON. */
+			sprintf( __( 'Current settings: %s', 'vk-link-target-controller' ), wp_json_encode( $saved, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ),
+		);
+		return new WP_Error(
+			'vk_ltc_update_failed',
+			implode( ' ', $messages ),
+			array(
+				'status'        => 500,
+				'failed_fields' => $failed,
+				'current'       => $saved,
+			)
+		);
+	}
+
+	return $saved;
 }
 
 // No arguments are passed so that the default class name is used. / 引数を渡さず、既定のクラス名を使う.

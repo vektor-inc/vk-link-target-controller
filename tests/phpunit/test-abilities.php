@@ -30,9 +30,29 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$this->markTestSkipped( 'The Abilities API requires WordPress 6.9 or later.' );
 		}
 
+		// The tests control the stub, which the real class does not allow. / テストはスタブを操作するため、本物のクラスでは実行できない.
+		if ( ! defined( Permissions::class . '::IS_STUB' ) ) {
+			$this->markTestSkipped( 'VK AI Connector is loaded, so its permission API cannot be replaced by the stub.' );
+		}
+
 		register_post_type( 'vk_ltc_cpt', array( 'public' => true ) );
-		register_post_type( 'vk_ltc_off', array( 'public' => true ) );
+		register_post_type(
+			'vk_ltc_off',
+			array(
+				'public' => true,
+				'label'  => 'Off Items',
+			)
+		);
+		register_post_type(
+			'vk_ltc_private',
+			array(
+				'public' => false,
+				'label'  => 'Private Items',
+			)
+		);
 		update_option( 'vk_ltc_custom_post_types', array( 'post', 'page', 'vk_ltc_cpt' ) );
+		// WP_UnitTestCase removes registered meta after each test. / 登録したメタはテストごとに消される.
+		vk_ltc_register_post_meta();
 
 		Permissions::$items   = array();
 		Permissions::$allowed = array( self::GET_NAME, self::UPDATE_NAME );
@@ -56,6 +76,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$this->unregister_abilities();
 			unregister_post_type( 'vk_ltc_cpt' );
 			unregister_post_type( 'vk_ltc_off' );
+			unregister_post_type( 'vk_ltc_private' );
 		}
 		parent::tear_down();
 	}
@@ -319,7 +340,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			$actual  = wp_get_ability( self::GET_NAME )->execute( array( 'post_id' => $post_id ) );
 			if ( is_wp_error( $actual ) ) {
 				$this->assertSame( $case['expected'], $actual->get_error_code(), $case['test_condition_name'] );
-				$this->assertStringContainsString( 'vk_ltc_off', $actual->get_error_message(), $case['test_condition_name'] );
+				$this->assertStringContainsString( 'Off Items', $actual->get_error_message(), $case['test_condition_name'] );
 				continue;
 			}
 			$this->assertSame(
@@ -381,22 +402,6 @@ class AbilitiesTest extends WP_UnitTestCase {
 				'test_condition_name' => '% エンコードされた URL => 変えない',
 				'input'               => array( 'url' => $encoded ),
 				'expected'            => array( $encoded, '0' ),
-			),
-			array(
-				'test_condition_name' => '空白だけ => エラーで何も変えない',
-				'input'               => array(
-					'url'                => '   ',
-					'open_in_new_window' => true,
-				),
-				'expected'            => 'vk_ltc_invalid_url',
-			),
-			array(
-				'test_condition_name' => 'javascript: => エラーで何も変えない',
-				'input'               => array(
-					'url'                => 'javascript:alert(1)',
-					'open_in_new_window' => true,
-				),
-				'expected'            => 'vk_ltc_invalid_url',
 			),
 			array(
 				'test_condition_name' => '両方未指定 => エラー',
@@ -517,5 +522,347 @@ class AbilitiesTest extends WP_UnitTestCase {
 		update_option( 'custom-post-types', array( 'page' ) );
 		$this->assertTrue( vk_ltc_check_redirect_target( $page_id ) );
 		$this->assertWPError( vk_ltc_check_redirect_target( $post_id ) );
+	}
+
+	/**
+	 * Read the stored link and target.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return array Link and target.
+	 */
+	private function get_stored( $post_id ) {
+		return array( get_post_meta( $post_id, 'vk-ltc-link', true ), get_post_meta( $post_id, 'vk-ltc-target', true ) );
+	}
+
+	/**
+	 * URLs that are accepted (with the saved value) and rejected (null).
+	 * 受け付ける URL（保存する値）と受け付けない URL（null）.
+	 *
+	 * @return array Input, saved value, and link in post lists ("home:" means home_url()).
+	 */
+	public function data_redirect_urls() {
+		return array(
+			'https の完全な URL'         => array( 'https://example.com/', 'https://example.com/', 'https://example.com/' ),
+			'http の完全な URL'          => array( 'http://example.com/path', 'http://example.com/path', 'http://example.com/path' ),
+			'クエリとアンカーがある URL'        => array( 'https://example.com/?x=1#a', 'https://example.com/?x=1#a', 'https://example.com/?x=1#a' ),
+			'サイト内のパス'                => array( '/about/', '/about/', 'home:/about/' ),
+			'サイトのトップ'                => array( '/', '/', 'home:/' ),
+			'前に空白があるパス'              => array( ' /about/', '/about/', 'home:/about/' ),
+			'スキームが無い => http:// が付く' => array( 'example.com', 'http://example.com', 'http://example.com' ),
+			'大文字の HTTP:// => 小文字になる' => array( 'HTTP://example.com/', 'http://example.com/', 'http://example.com/' ),
+			'スラッシュで始まらないパスはホストになる'   => array( 'about/', 'http://about/', 'http://about/' ),
+			'プロトコル相対 URL'            => array( '//example.com/path', null, null ),
+			'ftp://'                 => array( 'ftp://example.com/file', null, null ),
+			'mailto:'                => array( 'mailto:a@example.com', null, null ),
+			'アンカーだけ'                 => array( '#anchor', null, null ),
+			'クエリだけ'                  => array( '?x=1', null, null ),
+			'http:// だけ'             => array( 'http://', null, null ),
+			'ホストが無い'                 => array( 'https:///path', null, null ),
+			'スラッシュが多い'               => array( 'http:////example.com', null, null ),
+			'空白だけ'                   => array( '   ', null, null ),
+			'javascript:'            => array( 'javascript:alert(1)', null, null ),
+		);
+	}
+
+	/**
+	 * Only URLs that lead to their destination are saved.
+	 * 意図した宛先へつながる URL だけを保存する.
+	 *
+	 * @dataProvider data_redirect_urls
+	 *
+	 * @param string      $input Input URL.
+	 * @param string|null $saved Saved value, or null when rejected.
+	 * @param string|null $link  Link in post lists, or null when rejected.
+	 */
+	public function test_vk_ltc_is_allowed_redirect_url( $input, $saved, $link ) {
+		$old     = 'https://old.example.com/';
+		$post_id = $this->create_post( 'post', $old, 0 );
+		$actual  = wp_get_ability( self::UPDATE_NAME )->execute(
+			array(
+				'post_id'            => $post_id,
+				'url'                => $input,
+				'open_in_new_window' => true,
+			)
+		);
+
+		// A rejected URL changes nothing. / 受け付けない URL では何も変えない.
+		if ( null === $saved ) {
+			$this->assertWPError( $actual );
+			$this->assertSame( 'vk_ltc_invalid_url', $actual->get_error_code() );
+			$this->assertStringContainsString( '/about/', $actual->get_error_message() );
+			$this->assertSame( array( $old, '0' ), $this->get_stored( $post_id ) );
+			return;
+		}
+
+		$this->assertSame( array( $saved, '1' ), $this->get_stored( $post_id ) );
+		$vk_ltc   = new VK_Link_Target_Controller();
+		$expected = 0 === strpos( $link, 'home:' ) ? home_url( substr( $link, 5 ) ) : $link;
+		$this->assertSame( esc_url( $expected ), $vk_ltc->rewrite_link_filter( get_permalink( $post_id ), $post_id ) );
+	}
+
+	/**
+	 * Removing the URL restores the permalink in post lists.
+	 * URL を解除すると一覧のリンクがパーマリンクに戻る.
+	 */
+	public function test_vk_ltc_execute_update_redirect_restores_permalink() {
+		$post_id = $this->create_post( 'post', 'https://example.com/', 0 );
+		$vk_ltc  = new VK_Link_Target_Controller();
+		$this->assertSame( 'https://example.com/', $vk_ltc->rewrite_link_filter( get_permalink( $post_id ), $post_id ) );
+
+		wp_get_ability( self::UPDATE_NAME )->execute(
+			array(
+				'post_id' => $post_id,
+				'url'     => '',
+			)
+		);
+
+		$this->assertSame( get_permalink( $post_id ), $vk_ltc->rewrite_link_filter( get_permalink( $post_id ), $post_id ) );
+	}
+
+	/**
+	 * A refused update through execute() changes nothing.
+	 * execute() で拒否した書き換えは何も変えない.
+	 */
+	public function test_vk_ltc_update_redirect_permission() {
+		$admin       = get_current_user_id();
+		$contributor = self::factory()->user->create( array( 'role' => 'contributor' ) );
+
+		$test_cases = array(
+			array(
+				'test_condition_name' => '投稿の編集権限が無い => 拒否',
+				'user'                => $contributor,
+				'allowed'             => array( self::UPDATE_NAME ),
+				'post_type'           => 'post',
+				'expected'            => 'ability_invalid_permissions',
+			),
+			array(
+				'test_condition_name' => 'AI の許可が無い => 拒否',
+				'user'                => $admin,
+				'allowed'             => null,
+				'post_type'           => 'post',
+				'expected'            => 'ability_invalid_permissions',
+			),
+			array(
+				'test_condition_name' => '対象外の投稿タイプ => エラー',
+				'user'                => $admin,
+				'allowed'             => array( self::UPDATE_NAME ),
+				'post_type'           => 'vk_ltc_off',
+				'expected'            => 'vk_ltc_unsupported_post_type',
+			),
+		);
+
+		// WordPress reports a permission error that has its own reason. / 理由を持つ権限エラーは WordPress が通知する.
+		$this->setExpectedIncorrectUsage( 'WP_Ability::execute' );
+
+		foreach ( $test_cases as $case ) {
+			wp_set_current_user( $admin );
+			$post_id = $this->create_post( $case['post_type'], 'https://old.example.com/', 0 );
+			wp_set_current_user( $case['user'] );
+			Permissions::$allowed = $case['allowed'];
+			$before               = get_post_meta( $post_id );
+
+			$actual = wp_get_ability( self::UPDATE_NAME )->execute(
+				array(
+					'post_id'            => $post_id,
+					'url'                => 'https://example.com/',
+					'open_in_new_window' => true,
+				)
+			);
+
+			$this->assertWPError( $actual, $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], $actual->get_error_code(), $case['test_condition_name'] );
+			$this->assertSame( $before, get_post_meta( $post_id ), $case['test_condition_name'] );
+		}
+	}
+
+	/**
+	 * The read ability and the editor's REST response return the saved values.
+	 * 読み取りアビリティと編集用の REST レスポンスが保存した値を返す.
+	 */
+	public function test_vk_ltc_execute_update_redirect_is_readable() {
+		$test_cases = array(
+			array(
+				'test_condition_name' => '投稿の URL と別ウィンドウ',
+				'post_type'           => 'post',
+				'route'               => '/wp/v2/posts/',
+				'url'                 => 'https://example.com/?a=1&b=%E3%81%82',
+				'window'              => true,
+				'expected'            => '1',
+			),
+			array(
+				'test_condition_name' => '固定ページのサイト内パス',
+				'post_type'           => 'page',
+				'route'               => '/wp/v2/pages/',
+				'url'                 => '/about/',
+				'window'              => false,
+				'expected'            => '0',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$post_id = $this->create_post( $case['post_type'] );
+			wp_get_ability( self::UPDATE_NAME )->execute(
+				array(
+					'post_id'            => $post_id,
+					'url'                => $case['url'],
+					'open_in_new_window' => $case['window'],
+				)
+			);
+
+			$read = wp_get_ability( self::GET_NAME )->execute( array( 'post_id' => $post_id ) );
+			$this->assertSame( array( $case['url'], $case['window'] ), array( $read['url'], $read['open_in_new_window'] ), $case['test_condition_name'] );
+
+			$request = new WP_REST_Request( 'GET', $case['route'] . $post_id );
+			$request->set_param( 'context', 'edit' );
+			$meta = rest_do_request( $request )->get_data()['meta'];
+			$this->assertSame( array( $case['url'], $case['expected'] ), array( $meta['vk-ltc-link'], $meta['vk-ltc-target'] ), $case['test_condition_name'] );
+		}
+	}
+
+	/**
+	 * A field that could not be saved is reported as an error.
+	 * 保存できなかった項目はエラーにする.
+	 */
+	public function test_vk_ltc_execute_update_redirect_reports_save_failure() {
+		$old  = 'https://old.example.com/';
+		$new  = 'https://example.com/';
+		$both = array(
+			'url'                => $new,
+			'open_in_new_window' => true,
+		);
+
+		// blocked is the meta keys that fail to save. / blocked は保存に失敗するメタキー.
+		$test_cases = array(
+			array(
+				'test_condition_name' => 'URL だけの書き換えに失敗',
+				'input'               => array( 'url' => $new ),
+				'blocked'             => array( 'vk-ltc-link' ),
+				'expected'            => array( array( 'url' ), array( $old, '0' ) ),
+			),
+			array(
+				'test_condition_name' => '別ウィンドウだけの書き換えに失敗',
+				'input'               => array( 'open_in_new_window' => true ),
+				'blocked'             => array( 'vk-ltc-target' ),
+				'expected'            => array( array( 'open_in_new_window' ), array( $old, '0' ) ),
+			),
+			array(
+				'test_condition_name' => '2 項目のうち URL だけ失敗',
+				'input'               => $both,
+				'blocked'             => array( 'vk-ltc-link' ),
+				'expected'            => array( array( 'url' ), array( $old, '1' ) ),
+			),
+			array(
+				'test_condition_name' => '2 項目のうち別ウィンドウだけ失敗',
+				'input'               => $both,
+				'blocked'             => array( 'vk-ltc-target' ),
+				'expected'            => array( array( 'open_in_new_window' ), array( $new, '0' ) ),
+			),
+			array(
+				'test_condition_name' => '保存済みと同じ値の再送は、書き込めなくても成功',
+				'input'               => array(
+					'url'                => $old,
+					'open_in_new_window' => false,
+				),
+				'blocked'             => array( 'vk-ltc-link', 'vk-ltc-target' ),
+				'expected'            => array( array(), array( $old, '0' ) ),
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$post_id = $this->create_post( 'post', $old, 0 );
+			$block   = function ( $check, $object_id, $meta_key ) use ( $case ) {
+				return in_array( $meta_key, $case['blocked'], true ) ? false : $check;
+			};
+			add_filter( 'update_post_metadata', $block, 10, 3 );
+			$actual = wp_get_ability( self::UPDATE_NAME )->execute( array( 'post_id' => $post_id ) + $case['input'] );
+			remove_filter( 'update_post_metadata', $block, 10 );
+
+			list( $failed, $stored ) = $case['expected'];
+			$this->assertSame( $stored, $this->get_stored( $post_id ), $case['test_condition_name'] );
+			if ( ! $failed ) {
+				$this->assertNotWPError( $actual, $case['test_condition_name'] );
+				continue;
+			}
+			$this->assertWPError( $actual, $case['test_condition_name'] );
+			$this->assertSame( 'vk_ltc_update_failed', $actual->get_error_code(), $case['test_condition_name'] );
+			$this->assertSame( $failed, $actual->get_error_data()['failed_fields'], $case['test_condition_name'] );
+			$this->assertSame( $stored[0], $actual->get_error_data()['current']['url'], $case['test_condition_name'] );
+			$this->assertStringContainsString( implode( ', ', $failed ), $actual->get_error_message(), $case['test_condition_name'] );
+			$this->assertStringContainsString( $stored[0], $actual->get_error_message(), $case['test_condition_name'] );
+		}
+	}
+
+	/**
+	 * The error tells who can enable the post type, or that it cannot be used.
+	 * 誰が有効にできるか、または対象にできないことをエラーで伝える.
+	 */
+	public function test_vk_ltc_check_redirect_target_message() {
+		$settings_url = admin_url( 'options-general.php?page=vk-ltc' );
+
+		$test_cases = array(
+			array(
+				'test_condition_name' => '設定画面で選べる投稿タイプ => 設定の場所を示す',
+				'post_type'           => 'vk_ltc_off',
+				'expected'            => 'The redirect URL settings are not enabled for the post type "Off Items". An administrator can select it under "Display on the following post types" in Settings > Link Target Controller: ' . $settings_url,
+			),
+			array(
+				'test_condition_name' => '非公開の投稿タイプ => 対象にできない',
+				'post_type'           => 'vk_ltc_private',
+				'expected'            => 'The post type "Private Items" cannot use the redirect URL settings.',
+			),
+			array(
+				'test_condition_name' => '添付ファイル => 対象にできない',
+				'post_type'           => 'attachment',
+				'expected'            => 'The post type "' . get_post_type_object( 'attachment' )->label . '" cannot use the redirect URL settings.',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$post_id = $this->create_post( $case['post_type'] );
+			$actual  = vk_ltc_check_redirect_target( $post_id );
+			$this->assertWPError( $actual, $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], $actual->get_error_message(), $case['test_condition_name'] );
+		}
+	}
+
+	/**
+	 * Through the real init hooks, nothing is registered without the permission API, and everything is with it.
+	 * 実際の初期化フックで、許可の API が無ければ何も登録せず、あれば登録する.
+	 */
+	public function test_vk_ltc_init_hooks() {
+		$test_cases = array(
+			array(
+				'test_condition_name' => '許可の API が無い => 何も登録せず、エラーも出ない',
+				'mode'                => 'without-api',
+				'expected'            => array(
+					'api'       => false,
+					'category'  => false,
+					'abilities' => array( false, false ),
+					'items'     => array(),
+					'errors'    => array(),
+				),
+			),
+			array(
+				'test_condition_name' => '許可の API がある => 項目・カテゴリー・アビリティを登録する',
+				'mode'                => 'with-api',
+				'expected'            => array(
+					'api'       => true,
+					'category'  => true,
+					'abilities' => array( true, true ),
+					'items'     => array( self::GET_NAME, self::UPDATE_NAME ),
+					'errors'    => array(),
+				),
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			// A separate process, because a class cannot be unloaded. / クラスは読み込みを取り消せないため、別プロセスで実行する.
+			$output = array();
+			$status = 0;
+			exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/run-init-hooks.php' ) . ' ' . $case['mode'] . ' 2>&1', $output, $status );
+			$this->assertSame( 0, $status, implode( "\n", $output ) );
+			$this->assertSame( 1, preg_match( '/^RESULT:(.*)$/m', implode( "\n", $output ), $matches ), implode( "\n", $output ) );
+			$this->assertSame( $case['expected'], json_decode( $matches[1], true ), $case['test_condition_name'] );
+		}
 	}
 }

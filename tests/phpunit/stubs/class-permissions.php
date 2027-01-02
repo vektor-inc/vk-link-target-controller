@@ -17,6 +17,12 @@ namespace VektorInc\AiConnectorCore;
 class Permissions {
 
 	/**
+	 * Marks this class as the stub, to tell it apart from the real class.
+	 * 本物のクラスと区別するための目印。
+	 */
+	const IS_STUB = true;
+
+	/**
 	 * Registered items.
 	 *
 	 * @var array
