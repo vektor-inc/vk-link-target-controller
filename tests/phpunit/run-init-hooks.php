@@ -10,8 +10,12 @@
  * @package vk-link-target-controller
  */
 
+if ( 'cli' !== PHP_SAPI ) {
+	exit;
+}
+
 // Use the tables that the parent PHPUnit run installed. / 親の PHPUnit が作ったテーブルをそのまま使う.
-putenv( 'WP_TESTS_SKIP_INSTALL=1' );
+putenv( 'WP_TESTS_SKIP_INSTALL=1' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv -- Read by the test bootstrap.
 
 if ( 'with-api' === $argv[1] ) {
 	require_once __DIR__ . '/stubs/class-permissions.php';
@@ -21,7 +25,7 @@ require __DIR__ . '/bootstrap.php';
 
 // Collect errors and incorrect usage raised by the hooks. / フックで出たエラーと誤用の通知を集める.
 $vk_ltc_errors = array();
-set_error_handler(
+set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Collects errors for the assertion.
 	function ( $errno, $message ) use ( &$vk_ltc_errors ) {
 		$vk_ltc_errors[] = $message;
 		return true;

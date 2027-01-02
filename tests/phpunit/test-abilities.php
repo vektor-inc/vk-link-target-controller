@@ -430,12 +430,14 @@ class AbilitiesTest extends WP_UnitTestCase {
 				continue;
 			}
 			$this->assertSame( $case['expected'], $stored, $case['test_condition_name'] );
+			$response = array(
+				'post_id'            => $post_id,
+				'url'                => $case['expected'][0],
+				'open_in_new_window' => '1' === $case['expected'][1],
+			);
+			// Only the sent fields are returned. / 送った項目だけが返る.
 			$this->assertSame(
-				array(
-					'post_id'            => $post_id,
-					'url'                => $case['expected'][0],
-					'open_in_new_window' => '1' === $case['expected'][1],
-				),
+				array_intersect_key( $response, array( 'post_id' => true ) + $case['input'] ),
 				$actual,
 				$case['test_condition_name']
 			);
@@ -548,9 +550,24 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'サイト内のパス'                => array( '/about/', '/about/', 'home:/about/' ),
 			'サイトのトップ'                => array( '/', '/', 'home:/' ),
 			'前に空白があるパス'              => array( ' /about/', '/about/', 'home:/about/' ),
+			'空白と日本語を含むパス'            => array( '/a b/%E3%81%82', '/a%20b/%E3%81%82', 'home:/a%20b/%E3%81%82' ),
 			'スキームが無い => http:// が付く' => array( 'example.com', 'http://example.com', 'http://example.com' ),
 			'大文字の HTTP:// => 小文字になる' => array( 'HTTP://example.com/', 'http://example.com/', 'http://example.com/' ),
 			'スラッシュで始まらないパスはホストになる'   => array( 'about/', 'http://about/', 'http://about/' ),
+			'パスとクエリの %E3'            => array( 'https://example.com/%E3%81%82?q=%E3%81%84', 'https://example.com/%E3%81%82?q=%E3%81%84', 'https://example.com/%E3%81%82?q=%E3%81%84' ),
+			'パスの空白'                  => array( 'https://example.com/a b', 'https://example.com/a%20b', 'https://example.com/a%20b' ),
+			'クエリの空白'                 => array( 'https://example.com/?q=a b', 'https://example.com/?q=a%20b', 'https://example.com/?q=a%20b' ),
+			'日本語ドメイン'                => array( 'https://日本語.jp/', 'https://日本語.jp/', 'https://日本語.jp/' ),
+			'符号化した日本語ドメイン => 値は変えない' => array( 'https://%E6%97%A5%E6%9C%AC.jp/', 'https://%E6%97%A5%E6%9C%AC.jp/', 'https://%E6%97%A5%E6%9C%AC.jp/' ),
+			'ポート付き'                  => array( 'http://example.com:8080/p', 'http://example.com:8080/p', 'http://example.com:8080/p' ),
+			'最大のポート'                 => array( 'http://example.com:65535/', 'http://example.com:65535/', 'http://example.com:65535/' ),
+			'user@host'              => array( 'http://user@example.com/', 'http://user@example.com/', 'http://user@example.com/' ),
+			'user:pass@host'         => array( 'http://user:pass@example.com/', 'http://user:pass@example.com/', 'http://user:pass@example.com/' ),
+			'IPv6'                   => array( 'http://[::1]/', 'http://[::1]/', 'http://[::1]/' ),
+			'ポート付きの IPv6'            => array( 'https://[2001:db8::1]:8080/x', 'https://[2001:db8::1]:8080/x', 'https://[2001:db8::1]:8080/x' ),
+			'IPv4'                   => array( 'http://192.168.0.1/', 'http://192.168.0.1/', 'http://192.168.0.1/' ),
+			'localhost'              => array( 'http://localhost/', 'http://localhost/', 'http://localhost/' ),
+			'アンダースコアがあるホスト'          => array( 'http://my_host/', 'http://my_host/', 'http://my_host/' ),
 			'プロトコル相対 URL'            => array( '//example.com/path', null, null ),
 			'ftp://'                 => array( 'ftp://example.com/file', null, null ),
 			'mailto:'                => array( 'mailto:a@example.com', null, null ),
@@ -561,6 +578,34 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'スラッシュが多い'               => array( 'http:////example.com', null, null ),
 			'空白だけ'                   => array( '   ', null, null ),
 			'javascript:'            => array( 'javascript:alert(1)', null, null ),
+			'ホストの空白'                 => array( 'https://example test.com/', null, null ),
+			'ホストの |'                 => array( 'https://example|test.com/', null, null ),
+			'ホストの %20'               => array( 'https://example%20.com/', null, null ),
+			'ホストの %00'               => array( 'https://example%00.com/', null, null ),
+			'ホストの %09'               => array( 'https://example%09.com/', null, null ),
+			'ホストの %7F'               => array( 'https://example%7F.com/', null, null ),
+			'ホストの %2F'               => array( 'https://example%2F.com/', null, null ),
+			'ホストの %23'               => array( 'https://example%23.com/', null, null ),
+			'ホストの %25'               => array( 'https://example%25.com/', null, null ),
+			'ホストの %3A'               => array( 'https://example%3A.com/', null, null ),
+			'ホストの %3C'               => array( 'https://example%3C.com/', null, null ),
+			'ホストの %3E'               => array( 'https://example%3E.com/', null, null ),
+			'ホストの %3F'               => array( 'https://example%3F.com/', null, null ),
+			'ホストの %40'               => array( 'https://example%40.com/', null, null ),
+			'ホストの %5B'               => array( 'https://example%5B.com/', null, null ),
+			'ホストの %5C'               => array( 'https://example%5C.com/', null, null ),
+			'ホストの %5D'               => array( 'https://example%5D.com/', null, null ),
+			'ホストの %5E'               => array( 'https://example%5E.com/', null, null ),
+			'ホストの %7C'               => array( 'https://example%7C.com/', null, null ),
+			'範囲外のポート'                => array( 'http://example.com:65536/', null, null ),
+			'数字でないポート'               => array( 'http://example.com:abc/', null, null ),
+			'ポートだけ'                  => array( 'http://:80/', null, null ),
+			'user@ だけ'               => array( 'http://user@/', null, null ),
+			'IPv6 でない角かっこ'           => array( 'http://[zzz]/', null, null ),
+			'閉じ忘れの角かっこ'              => array( 'http://[::1/', null, null ),
+			'角かっこの後ろに文字'             => array( 'http://[::1]a/', null, null ),
+			'符号化した角かっこ'              => array( 'http://%5B::1%5D/', null, null ),
+			'ゾーン付きの IPv6'            => array( 'http://[fe80::1%25eth0]/', null, null ),
 		);
 	}
 
@@ -731,34 +776,53 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'open_in_new_window' => true,
 		);
 
-		// blocked is the meta keys that fail to save. / blocked は保存に失敗するメタキー.
+		// meta is the values before the update, blocked is the meta keys that fail to save. / meta は更新前の値、blocked は保存に失敗するメタキー.
 		$test_cases = array(
 			array(
 				'test_condition_name' => 'URL だけの書き換えに失敗',
+				'meta'                => array( $old, '0' ),
 				'input'               => array( 'url' => $new ),
 				'blocked'             => array( 'vk-ltc-link' ),
 				'expected'            => array( array( 'url' ), array( $old, '0' ) ),
 			),
 			array(
 				'test_condition_name' => '別ウィンドウだけの書き換えに失敗',
+				'meta'                => array( $old, '0' ),
 				'input'               => array( 'open_in_new_window' => true ),
 				'blocked'             => array( 'vk-ltc-target' ),
 				'expected'            => array( array( 'open_in_new_window' ), array( $old, '0' ) ),
 			),
 			array(
 				'test_condition_name' => '2 項目のうち URL だけ失敗',
+				'meta'                => array( $old, '0' ),
 				'input'               => $both,
 				'blocked'             => array( 'vk-ltc-link' ),
 				'expected'            => array( array( 'url' ), array( $old, '1' ) ),
 			),
 			array(
 				'test_condition_name' => '2 項目のうち別ウィンドウだけ失敗',
+				'meta'                => array( $old, '0' ),
 				'input'               => $both,
 				'blocked'             => array( 'vk-ltc-target' ),
 				'expected'            => array( array( 'open_in_new_window' ), array( $new, '0' ) ),
 			),
 			array(
+				'test_condition_name' => '未保存の投稿で 0 の保存に失敗',
+				'meta'                => array( null, null ),
+				'input'               => array( 'open_in_new_window' => false ),
+				'blocked'             => array( 'vk-ltc-target' ),
+				'expected'            => array( array( 'open_in_new_window' ), array( '', '' ) ),
+			),
+			array(
+				'test_condition_name' => '旧値が 2 の投稿で 1 の保存に失敗',
+				'meta'                => array( $old, '2' ),
+				'input'               => array( 'open_in_new_window' => true ),
+				'blocked'             => array( 'vk-ltc-target' ),
+				'expected'            => array( array( 'open_in_new_window' ), array( $old, '2' ) ),
+			),
+			array(
 				'test_condition_name' => '保存済みと同じ値の再送は、書き込めなくても成功',
+				'meta'                => array( $old, '0' ),
 				'input'               => array(
 					'url'                => $old,
 					'open_in_new_window' => false,
@@ -769,7 +833,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$post_id = $this->create_post( 'post', $old, 0 );
+			$post_id = $this->create_post( 'post', ...$case['meta'] );
 			$block   = function ( $check, $object_id, $meta_key ) use ( $case ) {
 				return in_array( $meta_key, $case['blocked'], true ) ? false : $check;
 			};
@@ -780,15 +844,99 @@ class AbilitiesTest extends WP_UnitTestCase {
 			list( $failed, $stored ) = $case['expected'];
 			$this->assertSame( $stored, $this->get_stored( $post_id ), $case['test_condition_name'] );
 			if ( ! $failed ) {
-				$this->assertNotWPError( $actual, $case['test_condition_name'] );
+				$this->assertSame( array( 'post_id' => $post_id ) + $case['input'], $actual, $case['test_condition_name'] );
 				continue;
 			}
 			$this->assertWPError( $actual, $case['test_condition_name'] );
 			$this->assertSame( 'vk_ltc_update_failed', $actual->get_error_code(), $case['test_condition_name'] );
-			$this->assertSame( $failed, $actual->get_error_data()['failed_fields'], $case['test_condition_name'] );
-			$this->assertSame( $stored[0], $actual->get_error_data()['current']['url'], $case['test_condition_name'] );
-			$this->assertStringContainsString( implode( ', ', $failed ), $actual->get_error_message(), $case['test_condition_name'] );
-			$this->assertStringContainsString( $stored[0], $actual->get_error_message(), $case['test_condition_name'] );
+			$this->assertSame(
+				array(
+					'status'        => 500,
+					'post_id'       => $post_id,
+					'failed_fields' => $failed,
+				),
+				$actual->get_error_data(),
+				$case['test_condition_name']
+			);
+			$this->assertSame(
+				'These fields were not saved: ' . implode( ', ', $failed ) . '. Try again, or check the settings on the post edit screen.',
+				$actual->get_error_message(),
+				$case['test_condition_name']
+			);
+		}
+	}
+
+	/**
+	 * Responses contain only the fields that were sent.
+	 * 応答は送った項目だけを返す.
+	 */
+	public function test_vk_ltc_execute_update_redirect_response() {
+		$old = 'https://saved.example.com/';
+
+		// expected is the response without post_id, or an error code. / expected は post_id 以外の応答か、エラーコード.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '別ウィンドウだけ送る => 応答に URL は無い',
+				'post_type'           => 'post',
+				'input'               => array( 'open_in_new_window' => false ),
+				'blocked'             => false,
+				'expected'            => array( 'open_in_new_window' => false ),
+			),
+			array(
+				'test_condition_name' => 'URL だけ送る => 応答に別ウィンドウの設定は無い',
+				'post_type'           => 'post',
+				'input'               => array( 'url' => '/about/' ),
+				'blocked'             => false,
+				'expected'            => array( 'url' => '/about/' ),
+			),
+			array(
+				'test_condition_name' => '保存の失敗 => 応答は送った項目の範囲だけ',
+				'post_type'           => 'post',
+				'input'               => array( 'open_in_new_window' => false ),
+				'blocked'             => true,
+				'expected'            => 'vk_ltc_update_failed',
+			),
+			array(
+				'test_condition_name' => '不正な URL => 応答は送った項目の範囲だけ',
+				'post_type'           => 'post',
+				'input'               => array( 'url' => 'ftp://example.com/' ),
+				'blocked'             => false,
+				'expected'            => 'vk_ltc_invalid_url',
+			),
+			array(
+				'test_condition_name' => '指定なし => 応答は送った項目の範囲だけ',
+				'post_type'           => 'post',
+				'input'               => array(),
+				'blocked'             => false,
+				'expected'            => 'vk_ltc_nothing_to_update',
+			),
+			array(
+				'test_condition_name' => '対象外の投稿タイプ => 応答は送った項目の範囲だけ',
+				'post_type'           => 'vk_ltc_off',
+				'input'               => array( 'open_in_new_window' => false ),
+				'blocked'             => false,
+				'expected'            => 'vk_ltc_unsupported_post_type',
+			),
+		);
+
+		Permissions::$allowed = array( self::UPDATE_NAME );
+
+		foreach ( $test_cases as $case ) {
+			$post_id = $this->create_post( $case['post_type'], $old, 1 );
+			$block   = $case['blocked'] ? '__return_false' : '__return_null';
+			add_filter( 'update_post_metadata', $block );
+			$actual = wp_get_ability( self::UPDATE_NAME )->execute( array( 'post_id' => $post_id ) + $case['input'] );
+			remove_filter( 'update_post_metadata', $block );
+
+			if ( is_array( $case['expected'] ) ) {
+				$this->assertSame( array( 'post_id' => $post_id ) + $case['expected'], $actual, $case['test_condition_name'] );
+				continue;
+			}
+			$this->assertWPError( $actual, $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], $actual->get_error_code(), $case['test_condition_name'] );
+			$revealed = wp_json_encode( array( $actual->get_error_messages(), $actual->get_error_data() ), JSON_UNESCAPED_SLASHES );
+			$this->assertStringNotContainsString( 'saved.example.com', $revealed, $case['test_condition_name'] );
+			$this->assertArrayNotHasKey( 'current', (array) $actual->get_error_data(), $case['test_condition_name'] );
 		}
 	}
 
@@ -859,7 +1007,7 @@ class AbilitiesTest extends WP_UnitTestCase {
 			// A separate process, because a class cannot be unloaded. / クラスは読み込みを取り消せないため、別プロセスで実行する.
 			$output = array();
 			$status = 0;
-			exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/run-init-hooks.php' ) . ' ' . $case['mode'] . ' 2>&1', $output, $status );
+			exec( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __DIR__ . '/run-init-hooks.php' ) . ' ' . $case['mode'] . ' 2>&1', $output, $status ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec -- Runs a test script of this repository.
 			$this->assertSame( 0, $status, implode( "\n", $output ) );
 			$this->assertSame( 1, preg_match( '/^RESULT:(.*)$/m', implode( "\n", $output ), $matches ), implode( "\n", $output ) );
 			$this->assertSame( $case['expected'], json_decode( $matches[1], true ), $case['test_condition_name'] );

@@ -160,6 +160,7 @@ function vk_ltc_register_abilities( $permissions_class = '\VektorInc\AiConnector
 					__( 'Visitors who open the post directly are also sent to that URL.', 'vk-link-target-controller' ),
 					__( 'Send at least one of url and open_in_new_window.', 'vk-link-target-controller' ),
 					__( 'A field that you omit is not changed.', 'vk-link-target-controller' ),
+					__( 'The response contains only the fields that you sent.', 'vk-link-target-controller' ),
 					__( 'Changes to a published post take effect on the site immediately.', 'vk-link-target-controller' ),
 					$post_types,
 				)
@@ -336,7 +337,7 @@ function vk_ltc_execute_get_redirect( $input ) {
  * "//host/path" や "ftp://" などは誤ったページへつながる。
  *
  * @param string $url URL returned by esc_url_raw(). / esc_url_raw() が返した URL.
- * @return bool True for a path starting with a single slash, or a "http(s)://" URL with a host. / スラッシュ 1 つで始まるパスか、ホストがある "http(s)://" の URL なら true.
+ * @return bool True for a path starting with a single slash, or a "http(s)://" URL with a usable host. / スラッシュ 1 つで始まるパスか、使えるホストがある "http(s)://" の URL なら true.
  */
 function vk_ltc_is_allowed_redirect_url( $url ) {
 	// A path within this site. / サイト内のパス.
@@ -349,7 +350,17 @@ function vk_ltc_is_allowed_redirect_url( $url ) {
 		return false;
 	}
 	$host = wp_parse_url( $url, PHP_URL_HOST );
-	return is_string( $host ) && '' !== $host;
+	if ( ! is_string( $host ) || '' === $host ) {
+		return false;
+	}
+
+	// An IPv6 address in square brackets. / 角かっこで囲んだ IPv6 アドレス.
+	if ( '[' === substr( $host, 0, 1 ) && ']' === substr( $host, -1 ) ) {
+		return false !== filter_var( substr( $host, 1, -1 ), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 );
+	}
+
+	// Browsers decode the host and then refuse these characters (WHATWG URL Standard). / ブラウザーはホストを復号してから、これらの文字を拒否する（WHATWG URL Standard）.
+	return ! preg_match( '/[\x00-\x20\x7f#\/:<>?@\[\\\\\]^|%]/', rawurldecode( $host ) );
 }
 
 /**
@@ -357,7 +368,7 @@ function vk_ltc_is_allowed_redirect_url( $url ) {
  * update-redirect を実行する。入力にある項目だけを変える。
  *
  * @param array $input Ability input. / アビリティの入力.
- * @return array|WP_Error Redirect settings read after saving. / 保存後に読み直したリダイレクトの設定.
+ * @return array|WP_Error Post ID and the fields that were sent and saved. / 投稿 ID と、送られて保存できた項目.
  */
 function vk_ltc_execute_update_redirect( $input ) {
 	$post_id = (int) $input['post_id'];
@@ -389,23 +400,24 @@ function vk_ltc_execute_update_redirect( $input ) {
 	}
 
 	// Save only the fields that were sent. / 送られた項目だけを保存する.
-	$expected = array();
+	$response = array( 'post_id' => $post_id );
+	$meta     = array();
 	if ( $has_url ) {
-		$expected['url'] = $url;
-		// update_post_meta() unslashes the value. / update_post_meta() はスラッシュを取り除く.
-		update_post_meta( $post_id, 'vk-ltc-link', wp_slash( $url ) );
+		$response['url']     = $url;
+		$meta['vk-ltc-link'] = array( 'url', $url );
 	}
 	if ( $has_window ) {
 		// The input is not sanitized by the Abilities API, so "false" can arrive as a string. / Abilities API は入力を変換しないため、文字列の "false" が届くことがある.
-		$expected['open_in_new_window'] = rest_sanitize_boolean( $input['open_in_new_window'] );
-		update_post_meta( $post_id, 'vk-ltc-target', $expected['open_in_new_window'] ? 1 : 0 );
+		$response['open_in_new_window'] = rest_sanitize_boolean( $input['open_in_new_window'] );
+		$meta['vk-ltc-target']          = array( 'open_in_new_window', $response['open_in_new_window'] ? '1' : '0' );
 	}
 
-	// update_post_meta() also returns false for an unchanged value, so compare what is stored. / update_post_meta() は同じ値でも false を返すため、保存されている値で判定する.
-	$saved  = vk_ltc_get_redirect_settings( $post_id );
 	$failed = array();
-	foreach ( $expected as $field => $value ) {
-		if ( $saved[ $field ] !== $value ) {
+	foreach ( $meta as $meta_key => list( $field, $value ) ) {
+		// update_post_meta() unslashes the value. / update_post_meta() はスラッシュを取り除く.
+		update_post_meta( $post_id, $meta_key, wp_slash( $value ) );
+		// update_post_meta() also returns false for an unchanged value, so compare the stored value itself. / update_post_meta() は同じ値でも false を返すため、保存されている値そのもので判定する.
+		if ( get_post_meta( $post_id, $meta_key, true ) !== $value ) {
 			$failed[] = $field;
 		}
 	}
@@ -413,21 +425,20 @@ function vk_ltc_execute_update_redirect( $input ) {
 		$messages = array(
 			/* translators: %s: comma-separated field names. */
 			sprintf( __( 'These fields were not saved: %s.', 'vk-link-target-controller' ), implode( ', ', $failed ) ),
-			/* translators: %s: settings in JSON. */
-			sprintf( __( 'Current settings: %s', 'vk-link-target-controller' ), wp_json_encode( $saved, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ),
+			__( 'Try again, or check the settings on the post edit screen.', 'vk-link-target-controller' ),
 		);
 		return new WP_Error(
 			'vk_ltc_update_failed',
 			implode( ' ', $messages ),
 			array(
 				'status'        => 500,
+				'post_id'       => $post_id,
 				'failed_fields' => $failed,
-				'current'       => $saved,
 			)
 		);
 	}
 
-	return $saved;
+	return $response;
 }
 
 // No arguments are passed so that the default class name is used. / 引数を渡さず、既定のクラス名を使う.

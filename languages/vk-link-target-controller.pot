@@ -200,7 +200,7 @@ msgstr ""
 msgid "Visitors who open the post directly are also sent to that URL."
 msgstr ""
 
-#: inc/abilities.php:161 inc/abilities.php:373
+#: inc/abilities.php:161 inc/abilities.php:384
 msgid "Send at least one of url and open_in_new_window."
 msgstr ""
 
@@ -209,67 +209,69 @@ msgid "A field that you omit is not changed."
 msgstr ""
 
 #: inc/abilities.php:163
+msgid "The response contains only the fields that you sent."
+msgstr ""
+
+#: inc/abilities.php:164
 msgid "Changes to a published post take effect on the site immediately."
 msgstr ""
 
-#: inc/abilities.php:177
+#: inc/abilities.php:178
 msgid "A full URL such as https://example.com/, or a path within this site that starts with a slash such as /about/."
 msgstr ""
 
-#: inc/abilities.php:178
+#: inc/abilities.php:179
 msgid "Send an empty string to remove the redirect URL."
 msgstr ""
 
-#: inc/abilities.php:179
+#: inc/abilities.php:180
 msgid "Omit to keep the current URL."
 msgstr ""
 
-#: inc/abilities.php:188
+#: inc/abilities.php:189
 msgid "Whether to open the link in a separate window."
 msgstr ""
 
-#: inc/abilities.php:189
+#: inc/abilities.php:190
 msgid "Omit to keep the current setting."
 msgstr ""
 
 #. translators: %s: post type name.
-#: inc/abilities.php:282
+#: inc/abilities.php:283
 #, php-format
 msgid "The redirect URL settings are not enabled for the post type \"%s\"."
 msgstr ""
 
 #. translators: %s: URL of the settings screen.
-#: inc/abilities.php:284
+#: inc/abilities.php:285
 #, php-format
 msgid "An administrator can select it under \"Display on the following post types\" in Settings > Link Target Controller: %s"
 msgstr ""
 
 #. translators: %s: post type name.
-#: inc/abilities.php:289
+#: inc/abilities.php:290
 #, php-format
 msgid "The post type \"%s\" cannot use the redirect URL settings."
 msgstr ""
 
-#: inc/abilities.php:383
+#: inc/abilities.php:394
 msgid "The URL is not valid."
 msgstr ""
 
-#: inc/abilities.php:384
+#: inc/abilities.php:395
 msgid "Use a full URL such as https://example.com/, or a path within this site such as /about/."
 msgstr ""
 
-#: inc/abilities.php:385
+#: inc/abilities.php:396
 msgid "Nothing was changed."
 msgstr ""
 
 #. translators: %s: comma-separated field names.
-#: inc/abilities.php:415
+#: inc/abilities.php:427
 #, php-format
 msgid "These fields were not saved: %s."
 msgstr ""
 
-#. translators: %s: settings in JSON.
-#: inc/abilities.php:417
-#, php-format
-msgid "Current settings: %s"
+#: inc/abilities.php:428
+msgid "Try again, or check the settings on the post edit screen."
 msgstr ""

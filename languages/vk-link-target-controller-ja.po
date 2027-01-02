@@ -200,7 +200,7 @@ msgstr "リダイレクト用URLを設定すると、投稿へのリンクの移
 msgid "Visitors who open the post directly are also sent to that URL."
 msgstr "投稿ページを直接開いた人も、その URL へ転送されます。"
 
-#: inc/abilities.php:161 inc/abilities.php:373
+#: inc/abilities.php:161 inc/abilities.php:384
 msgid "Send at least one of url and open_in_new_window."
 msgstr "url と open_in_new_window の少なくとも一方を指定してください。"
 
@@ -209,70 +209,72 @@ msgid "A field that you omit is not changed."
 msgstr "省略した項目は変わりません。"
 
 #: inc/abilities.php:163
+msgid "The response contains only the fields that you sent."
+msgstr "応答には、送った項目だけが含まれます。"
+
+#: inc/abilities.php:164
 msgid "Changes to a published post take effect on the site immediately."
 msgstr "公開中の投稿への変更は、すぐにサイトに反映されます。"
 
-#: inc/abilities.php:177
+#: inc/abilities.php:178
 msgid "A full URL such as https://example.com/, or a path within this site that starts with a slash such as /about/."
 msgstr "https://example.com/ のような完全な URL か、/about/ のようにスラッシュで始まるサイト内のパス。"
 
-#: inc/abilities.php:178
+#: inc/abilities.php:179
 msgid "Send an empty string to remove the redirect URL."
 msgstr "空文字を指定すると、リダイレクト用URLを解除します。"
 
-#: inc/abilities.php:179
+#: inc/abilities.php:180
 msgid "Omit to keep the current URL."
 msgstr "省略すると、現在の URL を変えません。"
 
-#: inc/abilities.php:188
+#: inc/abilities.php:189
 msgid "Whether to open the link in a separate window."
 msgstr "リンクを別ウィンドウで開くかどうか。"
 
-#: inc/abilities.php:189
+#: inc/abilities.php:190
 msgid "Omit to keep the current setting."
 msgstr "省略すると、現在の設定を変えません。"
 
 #. translators: %s: post type name.
-#: inc/abilities.php:282
+#: inc/abilities.php:283
 #, php-format
 msgid "The redirect URL settings are not enabled for the post type \"%s\"."
 msgstr "投稿タイプ「%s」では、リダイレクト用URLの設定が有効になっていません。"
 
 #. translators: %s: URL of the settings screen.
-#: inc/abilities.php:284
+#: inc/abilities.php:285
 #, php-format
 msgid "An administrator can select it under \"Display on the following post types\" in Settings > Link Target Controller: %s"
 msgstr "管理者が「設定 > Link Target Controller」の「次の投稿タイプの編集画面で表示する」で選ぶと使えます: %s"
 
 #. translators: %s: post type name.
-#: inc/abilities.php:289
+#: inc/abilities.php:290
 #, php-format
 msgid "The post type \"%s\" cannot use the redirect URL settings."
 msgstr "投稿タイプ「%s」は、リダイレクト用URLの設定の対象にできません。"
 
-#: inc/abilities.php:383
+#: inc/abilities.php:394
 msgid "The URL is not valid."
 msgstr "URL が正しくありません。"
 
-#: inc/abilities.php:384
+#: inc/abilities.php:395
 msgid "Use a full URL such as https://example.com/, or a path within this site such as /about/."
 msgstr "https://example.com/ のような完全な URL か、/about/ のようなサイト内のパスを指定してください。"
 
-#: inc/abilities.php:385
+#: inc/abilities.php:396
 msgid "Nothing was changed."
 msgstr "何も変更していません。"
 
 #. translators: %s: comma-separated field names.
-#: inc/abilities.php:415
+#: inc/abilities.php:427
 #, php-format
 msgid "These fields were not saved: %s."
 msgstr "保存できなかった項目があります: %s。"
 
-#. translators: %s: settings in JSON.
-#: inc/abilities.php:417
-#, php-format
-msgid "Current settings: %s"
-msgstr "現在の設定: %s"
+#: inc/abilities.php:428
+msgid "Try again, or check the settings on the post edit screen."
+msgstr "もう一度試すか、投稿の編集画面で確認してください。"
 
 #~ msgid "Free Wordpress theme for businesses"
 #~ msgstr "ビジネス用の無料ワードプレステーマ"
