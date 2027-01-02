@@ -200,7 +200,7 @@ msgstr "リダイレクト用URLを設定すると、投稿へのリンクの移
 msgid "Visitors who open the post directly are also sent to that URL."
 msgstr "投稿ページを直接開いた人も、その URL へ転送されます。"
 
-#: inc/abilities.php:161 inc/abilities.php:391
+#: inc/abilities.php:161 inc/abilities.php:395
 msgid "Send at least one of url and open_in_new_window."
 msgstr "url と open_in_new_window の少なくとも一方を指定してください。"
 
@@ -254,25 +254,25 @@ msgstr "管理者が「設定 > Link Target Controller」の「次の投稿タ�
 msgid "The post type \"%s\" cannot use the redirect URL settings."
 msgstr "投稿タイプ「%s」は、リダイレクト用URLの設定の対象にできません。"
 
-#: inc/abilities.php:401
+#: inc/abilities.php:405
 msgid "The URL is not valid."
 msgstr "URL が正しくありません。"
 
-#: inc/abilities.php:402
+#: inc/abilities.php:406
 msgid "Use a full URL such as https://example.com/, or a path within this site such as /about/."
 msgstr "https://example.com/ のような完全な URL か、/about/ のようなサイト内のパスを指定してください。"
 
-#: inc/abilities.php:403
+#: inc/abilities.php:407
 msgid "Nothing was changed."
 msgstr "何も変更していません。"
 
 #. translators: %s: comma-separated field names.
-#: inc/abilities.php:434
+#: inc/abilities.php:438
 #, php-format
 msgid "These fields were not saved: %s."
 msgstr "保存できなかった項目があります: %s。"
 
-#: inc/abilities.php:435
+#: inc/abilities.php:439
 msgid "Try again, or check the settings on the post edit screen."
 msgstr "もう一度試すか、投稿の編集画面で確認してください。"
 

@@ -369,7 +369,9 @@ function vk_ltc_is_allowed_redirect_url( $url ) {
 
 	// Accept only letters, marks, numbers, symbols such as emoji, and characters that separate labels. / 文字・結合文字・数字・絵文字などの記号と、区切りに使う文字だけを受け付ける.
 	// Invalid UTF-8 never matches because of the u flag. / u 修飾子により、不正な UTF-8 は一致しない.
-	return 1 === preg_match( '/^[\p{L}\p{M}\p{N}\p{So}\x{1F3FB}-\x{1F3FF}\-._。．｡・－]+$/Du', $host );
+	// U+00B7, U+0375, U+05F3, U+05F4, U+0F0B, U+200C and U+200D are used in internationalized domain names (RFC 5892). / これらは国際化ドメイン名で使う文字（RFC 5892）.
+	// The lookahead refuses a host without any letter, number or symbol, such as one of invisible characters only. / 先読みで、見えない文字だけのような文字・数字・記号が無いホストを拒否する.
+	return 1 === preg_match( '/^(?=.*[\p{L}\p{N}\p{So}])[\p{L}\p{M}\p{N}\p{So}\x{1F3FB}-\x{1F3FF}\-._。．｡・－\x{00B7}\x{0375}\x{05F3}\x{05F4}\x{0F0B}\x{200C}\x{200D}]+$/Du', $host );
 }
 
 /**

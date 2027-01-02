@@ -618,6 +618,14 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'punycode'                  => array( 'https://xn--wgv71a119e.jp/', 'https://xn--wgv71a119e.jp/', 'https://xn--wgv71a119e.jp/' ),
 			'中黒と長音があるホスト'               => array( 'https://コーヒー・店.jp/', 'https://コーヒー・店.jp/', 'https://コーヒー・店.jp/' ),
 			'ホストの全角ハイフン'                => array( 'https://example－test.com/', 'https://example－test.com/', 'https://example－test.com/' ),
+			'カタルーニャ語の中点があるホスト'          => array( 'https://col·legi.cat/', 'https://col·legi.cat/', 'https://col·legi.cat/' ),
+			'符号化した中点があるホスト'             => array( 'https://col%C2%B7legi.cat/', 'https://col%C2%B7legi.cat/', 'https://col%C2%B7legi.cat/' ),
+			'ギリシャ語の数字記号があるホスト'          => array( 'https://α͵β.gr/', 'https://α͵β.gr/', 'https://α͵β.gr/' ),
+			'ヘブライ語のゲレシュがあるホスト'          => array( 'https://ג׳.co.il/', 'https://ג׳.co.il/', 'https://ג׳.co.il/' ),
+			'ヘブライ語のゲルシャイムがあるホスト'        => array( 'https://צה״ל.co.il/', 'https://צה״ל.co.il/', 'https://צה״ל.co.il/' ),
+			'チベット語の区切りがあるホスト'           => array( 'https://བོད་ཡིག.cn/', 'https://བོད་ཡིག.cn/', 'https://བོད་ཡིག.cn/' ),
+			'ZWNJ があるペルシャ語のホスト'         => array( "https://ک\u{200C}تاب.ir/", "https://ک\u{200C}تاب.ir/", "https://ک\u{200C}تاب.ir/" ),
+			'ZWJ があるヒンディー語のホスト'         => array( "https://क्\u{200D}ष.भारत/", "https://क्\u{200D}ष.भारत/", "https://क्\u{200D}ष.भारत/" ),
 
 			// Host: characters that browsers refuse. / ホスト: ブラウザーが拒否する文字.
 			'ホストの全角空白'                  => array( 'https://example　com/', null, null ),
@@ -627,12 +635,17 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'ホストの全角シャープ'                => array( 'https://example＃com/', null, null ),
 			'ホストの全角アットマーク'              => array( 'https://example＠com/', null, null ),
 			'ホストの全角パーセント'               => array( 'https://example％com/', null, null ),
-			'ホストの使えない半角記号'              => array( 'https://example!.com/', null, null ),
 			'ホストの全角の不等号'                => array( 'https://example＜com/', null, null ),
 			'ホストが見えない文字だけ'              => array( "https://\u{AD}/", null, null ),
+			'ホストが ZWNJ だけ'              => array( "https://\u{200C}/", null, null ),
+			'ホストが ZWJ だけ'               => array( "https://\u{200D}/", null, null ),
+			'ホストが符号化した ZWNJ だけ'         => array( 'https://%E2%80%8C/', null, null ),
 			'ホストの符号化した全角空白'             => array( 'https://example%E3%80%80.com/', null, null ),
 			'ホストの %80（不正な UTF-8）'       => array( 'https://example%80.com/', null, null ),
 			'ホストの不正な UTF-8 のバイト'        => array( "https://example\x80.com/", null, null ),
+
+			// Host: a symbol that browsers accept but this plugin does not. / ホスト: ブラウザーは受け付けるが、このプラグインは受け付けない記号.
+			'ホストの ! はプラグインが受け付けない'      => array( 'https://example!.com/', null, null ),
 
 			// Scheme and separators typed in Japanese input. / 日本語入力で打ったスキームと区切り.
 			'全角のスキーム'                   => array( 'ｈｔｔｐｓ：／／example.com/', null, null ),
