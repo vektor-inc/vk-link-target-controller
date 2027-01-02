@@ -18,6 +18,7 @@ msgstr ""
 #: vk-link-target-controller.php
 #: vk-link-target-controller.php:70
 #: vk-link-target-controller.php:72
+#: inc/abilities.php:80
 msgid "VK Link Target Controller"
 msgstr ""
 
@@ -96,6 +97,7 @@ msgstr ""
 #: vk-link-target-controller.php:467
 #: build/index.js:1
 #: src/index.js:175
+#: inc/abilities.php:40
 msgid "URL to redirect to"
 msgstr ""
 
@@ -152,4 +154,94 @@ msgstr ""
 #: build/index.js:1
 #: src/index.js:170
 msgid "Remove"
+msgstr ""
+
+#: inc/abilities.php:47 inc/abilities.php:118
+msgid "Read the redirect URL settings"
+msgstr ""
+
+#: inc/abilities.php:57 inc/abilities.php:152
+msgid "Change the redirect URL settings"
+msgstr ""
+
+#: inc/abilities.php:58
+msgid "On published posts, the link destination changes immediately."
+msgstr ""
+
+#: inc/abilities.php:81
+msgid "Read and change the redirect URL settings of posts."
+msgstr ""
+
+#: inc/abilities.php:102
+msgid "ID of the post or page."
+msgstr ""
+
+#: inc/abilities.php:112
+msgid "Works only on posts of the post types enabled in the plugin settings."
+msgstr ""
+
+#: inc/abilities.php:122
+msgid "Return the redirect URL of a post and whether the link opens in a separate window."
+msgstr ""
+
+#: inc/abilities.php:123
+msgid "An empty url means that no redirect URL is set."
+msgstr ""
+
+#: inc/abilities.php:156
+msgid "Change the redirect URL of a post and whether the link opens in a separate window."
+msgstr ""
+
+#: inc/abilities.php:157
+msgid "While a redirect URL is set, links to the post lead to that URL instead of the post."
+msgstr ""
+
+#: inc/abilities.php:158 inc/abilities.php:328
+msgid "Send at least one of url and open_in_new_window."
+msgstr ""
+
+#: inc/abilities.php:159
+msgid "A field that you omit is not changed."
+msgstr ""
+
+#: inc/abilities.php:160
+msgid "Changes to a published post take effect on the site immediately."
+msgstr ""
+
+#: inc/abilities.php:174
+msgid "A full URL such as https://example.com/, or a path within this site that starts with a slash such as /about/."
+msgstr ""
+
+#: inc/abilities.php:175
+msgid "Send an empty string to remove the redirect URL."
+msgstr ""
+
+#: inc/abilities.php:176
+msgid "Omit to keep the current URL."
+msgstr ""
+
+#: inc/abilities.php:185
+msgid "Whether to open the link in a separate window."
+msgstr ""
+
+#: inc/abilities.php:186
+msgid "Omit to keep the current setting."
+msgstr ""
+
+#. translators: %s: post type slug.
+#: inc/abilities.php:270
+#, php-format
+msgid "The redirect URL settings are not enabled for the post type \"%s\"."
+msgstr ""
+
+#: inc/abilities.php:271
+msgid "A person can enable it under Settings > Link Target Controller."
+msgstr ""
+
+#: inc/abilities.php:338
+msgid "The URL is not valid."
+msgstr ""
+
+#: inc/abilities.php:339
+msgid "Nothing was changed."
 msgstr ""

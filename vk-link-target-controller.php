@@ -16,6 +16,7 @@ define( 'VK_LTC_BASENAME', plugin_basename( __FILE__ ) );
 
 require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/inc/register-meta.php';
+require_once __DIR__ . '/inc/abilities.php';
 
 use VektorInc\VK_Admin\VkAdmin;
 VkAdmin::init();

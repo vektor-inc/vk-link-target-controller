@@ -58,6 +58,10 @@ For internal (relative) urls you need to add a slash "/" at the beginning as sho
 
 If you want the link to open in a new window then check the corresponding option.
 
+= Let AI read and change the redirect settings =
+
+On WordPress 6.9 or later with VK AI Connector, AI can read and change the redirect URL and the new window option. Changing them is not allowed until you turn it on in the AI permission settings on your profile screen. VK AI Connector is not required to use the other features of this plugin.
+
 == Frequently Asked Questions ==
 
 = Are custom post types supported? =
@@ -124,6 +128,8 @@ Warning: The link target URLs and open-in-a-new-window settings for posts on thi
 4. A relative url that refer to a page of your website: **note slash "/" at the beginning**.
 
 == Changelog ==
+
+* [ New Feature ] Added abilities that let AI read and change the redirect URL settings through VK AI Connector (WordPress 6.9 or later).
 
 = 1.11.1 =
 * [ Security Fix ] Updated vektor-inc/vk-admin from 0.8.1 to 0.8.3 so that the logo, menu, news lists and banners on the settings page and dashboard are sanitized before output.

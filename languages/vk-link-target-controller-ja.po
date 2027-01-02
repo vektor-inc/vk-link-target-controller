@@ -26,6 +26,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: vk-link-target-controller.php vk-link-target-controller.php:70
 #: vk-link-target-controller.php:72
+#: inc/abilities.php:80
 msgid "VK Link Target Controller"
 msgstr ""
 
@@ -104,6 +105,7 @@ msgstr "マルチサイトの場合も、この設定はこのサイトだけに
 
 #: vk-link-target-controller.php:453 vk-link-target-controller.php:467
 #: build/index.js:1 src/index.js:175
+#: inc/abilities.php:40
 msgid "URL to redirect to"
 msgstr "リダイレクト用URL"
 
@@ -153,6 +155,96 @@ msgstr "リンクを設定"
 #: build/index.js:1 src/index.js:170
 msgid "Remove"
 msgstr "削除"
+
+#: inc/abilities.php:47 inc/abilities.php:118
+msgid "Read the redirect URL settings"
+msgstr "リダイレクト用URLの設定を読み取る"
+
+#: inc/abilities.php:57 inc/abilities.php:152
+msgid "Change the redirect URL settings"
+msgstr "リダイレクト用URLの設定を書き換える"
+
+#: inc/abilities.php:58
+msgid "On published posts, the link destination changes immediately."
+msgstr "公開中の投稿では、リンク先がすぐ変わります。"
+
+#: inc/abilities.php:81
+msgid "Read and change the redirect URL settings of posts."
+msgstr "投稿のリダイレクト用URLの設定を読み書きします。"
+
+#: inc/abilities.php:102
+msgid "ID of the post or page."
+msgstr "投稿または固定ページの ID。"
+
+#: inc/abilities.php:112
+msgid "Works only on posts of the post types enabled in the plugin settings."
+msgstr "プラグインの設定で有効にした投稿タイプの投稿だけが対象です。"
+
+#: inc/abilities.php:122
+msgid "Return the redirect URL of a post and whether the link opens in a separate window."
+msgstr "投稿のリダイレクト用URLと、別ウィンドウで開くかどうかを返します。"
+
+#: inc/abilities.php:123
+msgid "An empty url means that no redirect URL is set."
+msgstr "url が空文字の場合、リダイレクト用URLは設定されていません。"
+
+#: inc/abilities.php:156
+msgid "Change the redirect URL of a post and whether the link opens in a separate window."
+msgstr "投稿のリダイレクト用URLと、別ウィンドウで開くかどうかを書き換えます。"
+
+#: inc/abilities.php:157
+msgid "While a redirect URL is set, links to the post lead to that URL instead of the post."
+msgstr "リダイレクト用URLを設定すると、投稿へのリンクの移動先は投稿ではなくその URL になります。"
+
+#: inc/abilities.php:158 inc/abilities.php:328
+msgid "Send at least one of url and open_in_new_window."
+msgstr "url と open_in_new_window の少なくとも一方を指定してください。"
+
+#: inc/abilities.php:159
+msgid "A field that you omit is not changed."
+msgstr "省略した項目は変わりません。"
+
+#: inc/abilities.php:160
+msgid "Changes to a published post take effect on the site immediately."
+msgstr "公開中の投稿への変更は、すぐにサイトに反映されます。"
+
+#: inc/abilities.php:174
+msgid "A full URL such as https://example.com/, or a path within this site that starts with a slash such as /about/."
+msgstr "https://example.com/ のような完全な URL か、/about/ のようにスラッシュで始まるサイト内のパス。"
+
+#: inc/abilities.php:175
+msgid "Send an empty string to remove the redirect URL."
+msgstr "空文字を指定すると、リダイレクト用URLを解除します。"
+
+#: inc/abilities.php:176
+msgid "Omit to keep the current URL."
+msgstr "省略すると、現在の URL を変えません。"
+
+#: inc/abilities.php:185
+msgid "Whether to open the link in a separate window."
+msgstr "リンクを別ウィンドウで開くかどうか。"
+
+#: inc/abilities.php:186
+msgid "Omit to keep the current setting."
+msgstr "省略すると、現在の設定を変えません。"
+
+#. translators: %s: post type slug.
+#: inc/abilities.php:270
+#, php-format
+msgid "The redirect URL settings are not enabled for the post type \"%s\"."
+msgstr "投稿タイプ「%s」では、リダイレクト用URLの設定が有効になっていません。"
+
+#: inc/abilities.php:271
+msgid "A person can enable it under Settings > Link Target Controller."
+msgstr "人が「設定 > Link Target Controller」で有効にできます。"
+
+#: inc/abilities.php:338
+msgid "The URL is not valid."
+msgstr "URL が正しくありません。"
+
+#: inc/abilities.php:339
+msgid "Nothing was changed."
+msgstr "何も変更していません。"
 
 #~ msgid "Free Wordpress theme for businesses"
 #~ msgstr "ビジネス用の無料ワードプレステーマ"
