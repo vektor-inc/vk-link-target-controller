@@ -200,7 +200,7 @@ msgstr ""
 msgid "Visitors who open the post directly are also sent to that URL."
 msgstr ""
 
-#: inc/abilities.php:161 inc/abilities.php:419
+#: inc/abilities.php:161 inc/abilities.php:391
 msgid "Send at least one of url and open_in_new_window."
 msgstr ""
 
@@ -254,24 +254,24 @@ msgstr ""
 msgid "The post type \"%s\" cannot use the redirect URL settings."
 msgstr ""
 
-#: inc/abilities.php:429
+#: inc/abilities.php:401
 msgid "The URL is not valid."
 msgstr ""
 
-#: inc/abilities.php:430
+#: inc/abilities.php:402
 msgid "Use a full URL such as https://example.com/, or a path within this site such as /about/."
 msgstr ""
 
-#: inc/abilities.php:431
+#: inc/abilities.php:403
 msgid "Nothing was changed."
 msgstr ""
 
 #. translators: %s: comma-separated field names.
-#: inc/abilities.php:462
+#: inc/abilities.php:434
 #, php-format
 msgid "These fields were not saved: %s."
 msgstr ""
 
-#: inc/abilities.php:463
+#: inc/abilities.php:435
 msgid "Try again, or check the settings on the post edit screen."
 msgstr ""

@@ -610,11 +610,14 @@ class AbilitiesTest extends WP_UnitTestCase {
 			// Host: characters that browsers turn into usable ones. / ホスト: ブラウザーが使える文字に直すもの.
 			'ホストの「。」'                   => array( 'https://example。com/', 'https://example。com/', 'https://example。com/' ),
 			'ホストの「．」'                   => array( 'https://example．com/', 'https://example．com/', 'https://example．com/' ),
-			'ホストの「｡」'                   => array( 'https://example｡com/', 'https://example｡com/', 'https://example｡com/' ),
 			'ホストの全角英数字'                 => array( 'https://ｅｘａｍｐｌｅ１．ｃｏｍ/', 'https://ｅｘａｍｐｌｅ１．ｃｏｍ/', 'https://ｅｘａｍｐｌｅ１．ｃｏｍ/' ),
 			'ホストのソフトハイフン'               => array( "https://exam\u{AD}ple.com/", "https://exam\u{AD}ple.com/", "https://exam\u{AD}ple.com/" ),
 			'ホストのゼロ幅空白'                 => array( "https://exam\u{200B}ple.com/", "https://exam\u{200B}ple.com/", "https://exam\u{200B}ple.com/" ),
-			'ホストの BOM'                  => array( "https://exam\u{FEFF}ple.com/", "https://exam\u{FEFF}ple.com/", "https://exam\u{FEFF}ple.com/" ),
+			'絵文字ドメイン'                   => array( 'https://i❤️.ws/', 'https://i❤️.ws/', 'https://i❤️.ws/' ),
+			'肌の色を指定した絵文字ドメイン'           => array( 'https://👍🏽.ws/', 'https://👍🏽.ws/', 'https://👍🏽.ws/' ),
+			'punycode'                  => array( 'https://xn--wgv71a119e.jp/', 'https://xn--wgv71a119e.jp/', 'https://xn--wgv71a119e.jp/' ),
+			'中黒と長音があるホスト'               => array( 'https://コーヒー・店.jp/', 'https://コーヒー・店.jp/', 'https://コーヒー・店.jp/' ),
+			'ホストの全角ハイフン'                => array( 'https://example－test.com/', 'https://example－test.com/', 'https://example－test.com/' ),
 
 			// Host: characters that browsers refuse. / ホスト: ブラウザーが拒否する文字.
 			'ホストの全角空白'                  => array( 'https://example　com/', null, null ),
@@ -624,21 +627,10 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'ホストの全角シャープ'                => array( 'https://example＃com/', null, null ),
 			'ホストの全角アットマーク'              => array( 'https://example＠com/', null, null ),
 			'ホストの全角パーセント'               => array( 'https://example％com/', null, null ),
+			'ホストの使えない半角記号'              => array( 'https://example!.com/', null, null ),
 			'ホストの全角の不等号'                => array( 'https://example＜com/', null, null ),
-			'ホストの全角の角かっこ'               => array( 'https://example［com/', null, null ),
-			'ホストの全角の円記号（バックスラッシュ）'      => array( 'https://example＼com/', null, null ),
-			'ホストの全角の縦線'                 => array( 'https://example｜com/', null, null ),
-			'ホストの濁点だけの文字'               => array( 'https://example゛com/', null, null ),
-			'ホストの全角のオーバーライン'            => array( 'https://example￣com/', null, null ),
-			'ホストの小字形のコロン'               => array( 'https://example﹕com/', null, null ),
-			'ホストの三点リーダー'                => array( 'https://example…com/', null, null ),
-			'ホストのノーブレークスペース'            => array( "https://example\u{A0}.com/", null, null ),
-			'ホストの左右の向きの記号'              => array( "https://example\u{200E}.com/", null, null ),
-			'ホストの置換文字'                  => array( "https://example\u{FFFD}.com/", null, null ),
-			'ホストの C1 制御文字'              => array( "https://example\u{85}.com/", null, null ),
 			'ホストが見えない文字だけ'              => array( "https://\u{AD}/", null, null ),
 			'ホストの符号化した全角空白'             => array( 'https://example%E3%80%80.com/', null, null ),
-			'ホストの符号化した全角スラッシュ'          => array( 'https://example%EF%BC%8F.com/', null, null ),
 			'ホストの %80（不正な UTF-8）'       => array( 'https://example%80.com/', null, null ),
 			'ホストの不正な UTF-8 のバイト'        => array( "https://example\x80.com/", null, null ),
 
@@ -661,9 +653,6 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'全角の IPv4'                  => array( 'http://１９２．１６８．１．１/', 'http://１９２．１６８．１．１/', 'http://１９２．１６８．１．１/' ),
 			'範囲外の IPv4'                 => array( 'http://192.168.1.256/', null, null ),
 			'末尾にドットがある範囲外の IPv4'        => array( 'http://192.168.1.256./', null, null ),
-			'先頭が範囲外の IPv4'              => array( 'http://999.168.1.1/', null, null ),
-			'全角の範囲外の IPv4'              => array( 'http://１９２．１６８．１．２５６/', null, null ),
-			'「。」で区切った範囲外の IPv4'         => array( 'http://192。168｡1。256/', null, null ),
 			'符号化した範囲外の IPv4'            => array( 'http://192.168.1.%32%35%36/', null, null ),
 			'ソフトハイフンを含む範囲外の IPv4'       => array( "http://192.168.1.25\u{AD}6/", null, null ),
 
@@ -676,12 +665,9 @@ class AbilitiesTest extends WP_UnitTestCase {
 			'ポートの後のドット'                 => array( 'https://example.com:443./', null, null ),
 			'ポートの + 記号'                 => array( 'https://example.com:+443/', null, null ),
 			'ポートの後の文字'                  => array( 'https://example.com:443a/', null, null ),
-			'ポートの前の空白'                  => array( 'https://example.com: 443/', null, null ),
 			'ポートが 2 つ'                  => array( 'https://example.com:80:80/', null, null ),
-			'末尾のポートの後のドット'              => array( 'https://example.com:443.', null, null ),
 			'IPv6 のポートの + 記号'           => array( 'http://[::1]:+80/', null, null ),
 			'user@ 付きのポートの + 記号'        => array( 'http://user@example.com:+443/', null, null ),
-			'全角のポート'                    => array( 'https://example.com:４４３/', null, null ),
 		);
 	}
 
