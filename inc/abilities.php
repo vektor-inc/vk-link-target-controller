@@ -337,7 +337,7 @@ function vk_ltc_execute_get_redirect( $input ) {
  * "//host/path" や "ftp://" などは誤ったページへつながる。
  *
  * @param string $url URL returned by esc_url_raw(). / esc_url_raw() が返した URL.
- * @return bool True for a path starting with a single slash, or a "http(s)://" URL with a usable host. / スラッシュ 1 つで始まるパスか、使えるホストがある "http(s)://" の URL なら true.
+ * @return bool True for a path starting with a single slash, or a "http(s)://" URL with a usable host and port. / スラッシュ 1 つで始まるパスか、使えるホストとポートがある "http(s)://" の URL なら true.
  */
 function vk_ltc_is_allowed_redirect_url( $url ) {
 	// A path within this site. / サイト内のパス.
@@ -345,22 +345,59 @@ function vk_ltc_is_allowed_redirect_url( $url ) {
 		return 0 !== strpos( $url, '//' );
 	}
 
-	// A full URL. / 完全な URL.
-	if ( 0 !== strpos( $url, 'http://' ) && 0 !== strpos( $url, 'https://' ) ) {
+	// A full URL, split into scheme, user information, host and port. The port is digits only. / 完全な URL をスキーム・ユーザー情報・ホスト・ポートに分ける。ポートは数字だけ.
+	// PHP reads ports such as "443." or "+443" as 443, but browsers cannot open them. / PHP は "443." や "+443" を 443 と解釈するが、ブラウザーは開けない.
+	$pattern = '~^https?://(?:[^/?#]*@)?(\[[^\]/?#]+\]|[^:/?#@\[\]]+)(?::[0-9]*)?(?=[/?#]|$)~D';
+	// wp_parse_url() fails when the port is out of range. / ポートが範囲外だと wp_parse_url() が失敗する.
+	if ( false === wp_parse_url( $url ) || ! preg_match( $pattern, $url, $matches ) ) {
 		return false;
 	}
-	$host = wp_parse_url( $url, PHP_URL_HOST );
-	if ( ! is_string( $host ) || '' === $host ) {
-		return false;
-	}
+	$host = $matches[1];
 
 	// An IPv6 address in square brackets. / 角かっこで囲んだ IPv6 アドレス.
-	if ( '[' === substr( $host, 0, 1 ) && ']' === substr( $host, -1 ) ) {
+	if ( '[' === substr( $host, 0, 1 ) ) {
 		return false !== filter_var( substr( $host, 1, -1 ), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 );
 	}
 
-	// Browsers decode the host and then refuse these characters (WHATWG URL Standard). / ブラウザーはホストを復号してから、これらの文字を拒否する（WHATWG URL Standard）.
-	return ! preg_match( '/[\x00-\x20\x7f#\/:<>?@\[\\\\\]^|%]/', rawurldecode( $host ) );
+	// Browsers decode the host and ignore these invisible characters. / ブラウザーはホストを復号し、これらの見えない文字を無視する.
+	$host = str_replace( array( "\u{00AD}", "\u{200B}", "\u{2060}", "\u{FEFF}" ), '', rawurldecode( $host ) );
+
+	// Full-width digits and Japanese periods work as their ASCII forms, so check an IPv4 address in that form. / 全角の数字と句点は半角として働くため、半角にそろえて IPv4 を確認する.
+	$ascii = strtr(
+		$host,
+		array(
+			'０' => '0',
+			'１' => '1',
+			'２' => '2',
+			'３' => '3',
+			'４' => '4',
+			'５' => '5',
+			'６' => '6',
+			'７' => '7',
+			'８' => '8',
+			'９' => '9',
+			'．' => '.',
+			'。' => '.',
+			'｡' => '.',
+		)
+	);
+	// Four decimal numbers without leading zeros are meant as an IPv4 address. / 先頭にゼロが無い 10 進数 4 つは IPv4 アドレスとして扱う.
+	if ( preg_match( '/^(?:(?:0|[1-9][0-9]*)\.){3}(?:0|[1-9][0-9]*)\.?$/D', $ascii ) ) {
+		return false !== filter_var( rtrim( $ascii, '.' ), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 );
+	}
+
+	// Characters that browsers refuse in a host (WHATWG URL Standard), including spaces. / ブラウザーがホストで拒否する文字（WHATWG URL Standard）と空白.
+	$refused = '\x00-\x20\x7f-\x9f#\/:<>?@\[\\\\\]^|%\p{Z}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FFFD}';
+	// Characters such as full-width symbols that browsers turn into the refused ones (NFKC). / 全角記号など、ブラウザーが上の文字に変換する文字（NFKC）.
+	$refused .= '\x{A8}\x{AF}\x{B4}\x{B8}\x{2D8}-\x{2DD}\x{37A}\x{384}\x{385}\x{1FBD}\x{1FBF}-\x{1FC1}\x{1FCD}-\x{1FCF}\x{1FDD}-\x{1FDF}\x{1FED}\x{1FEE}\x{1FFD}\x{1FFE}';
+	$refused .= '\x{2017}\x{203E}\x{2047}-\x{2049}\x{2100}\x{2101}\x{2105}\x{2106}\x{2A74}\x{309B}\x{309C}\x{FC5E}-\x{FC63}\x{FDFA}\x{FDFB}';
+	$refused .= '\x{FE13}\x{FE16}\x{FE47}-\x{FE4C}\x{FE55}\x{FE56}\x{FE5F}\x{FE64}\x{FE65}\x{FE68}\x{FE6A}\x{FE6B}\x{FE70}\x{FE72}\x{FE74}\x{FE76}\x{FE78}\x{FE7A}\x{FE7C}\x{FE7E}';
+	$refused .= '\x{FF03}\x{FF05}\x{FF0F}\x{FF1A}\x{FF1C}\x{FF1E}-\x{FF20}\x{FF3B}-\x{FF3E}\x{FF5C}\x{FFE3}';
+	// Characters such as "…" that become dots and are refused. / 「…」など、ドットに変換されて拒否される文字.
+	$refused .= '\x{2024}-\x{2026}\x{2488}-\x{249B}\x{FE12}\x{FE19}\x{FE30}\x{FE52}\x{1F100}';
+
+	// With the u flag, invalid UTF-8 makes preg_match() return false, which is also refused. / u 修飾子により、不正な UTF-8 では preg_match() が false を返すため、これも拒否する.
+	return '' !== $host && 0 === preg_match( '/[' . $refused . ']/u', $host );
 }
 
 /**
